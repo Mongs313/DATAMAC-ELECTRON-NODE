@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carga de datos</title>
+    
+    <!-- Tabulator CSS y JS -->
+    <link href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/tabulator-tables@6.3.1/dist/js/tabulator.min.js"></script>
+    
+    <!-- SheetJS CDN para Excel en FRONTEND -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!--     <script src="assets/js/login.js"></script> -->
+    <script src="assets/js/login-otp.js"></script>  <!-- NUEVO -->
+    <script src="assets/js/init.js"></script>
+    <script src="assets/js/forms.js"></script>
+    <script src="assets/js/management.js"></script>
+    <link rel="stylesheet" href="assets/css/app.css">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    
+</head>
+<body>
+    
+    <button id="logoutBtn" class="logout-btn" style="margin-left:auto; background:#dc3545; color:white; padding:8px 16px; border:none; border-radius:6px; cursor:pointer; font-size:14px; display:none;" title="Cerrar Sesión">
+         Salir
+    </button>
+     <!-- LOGIN MODAL -->
+    <div id="loginContainer">
+        <div class="login-box">
+            <h2> Login MAC</h2>
+            <input type="email" id="loginEmail" placeholder="admin@hospital.com" />
+            <input type="password" id="loginPass" placeholder="admin123" />
+            <button id="loginBtn"> Iniciar Sesión</button>
+            <div id="loginStatus" style="margin-top: 15px; color: #dc3545;"></div>
+        </div>
+    </div>
+    <div class="header">
+        <img id="logo" src="assets/images.png" alt="Logo"> 
+        <h2>Enriquecimiento de Datos de Episodios</h2>
+    </div>
+       
+<div class="controls">
+    <div style="margin-top: 8px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; color: #666;">SUCURSALES:</label>
+         <select id="sucursalSelect" name="sucursalSelect" 
+                        style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; color:#6c757d;">
+                 
+                </select>
+    </div>
+
+    <div style="margin-top: 8px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; color: #666;">FECHA INGRESO INICIAL:</label>
+        <input type="date" id="fechaCargoI" name="fechaCargoI" />
+    </div>
+
+    <div style="margin-top: 8px;">
+        <label style="display: block; font-size: 12px; font-weight: 600; margin-bottom: 2px; color: #666;">FECHA INGRESO FINAL:</label>
+        <input type="date" id="fechaCargoF" name="fechaCargoF" />
+    </div>
+
+    <button id="generateButton">Obtener Datos de ERP</button>
+    <!-- <button id="download-csv">⇩</button> -->
+</div>
+
+
+ 
+    <!-- MODAL PERSONALIZADO   -->
+<div id="customAlertModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:white; padding:30px; border-radius:12px; max-width:400px; width:90%; box-shadow:0 10px 30px rgba(0,0,0,0.3); text-align:center;">
+        <div id="customAlertMessage" style="font-size:18px; margin-bottom:20px; color:#333;"></div>
+        <button id="customAlertBtn" style="padding:12px 30px; background:#28a745; color:white; border:none; border-radius:6px; font-size:16px; cursor:pointer; width:100%;">
+            OK
+        </button>
+    </div>
+</div>
+
+<!-- MODAL CONFIRM --->
+<div id="customConfirmModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; justify-content:center; align-items:center;">
+    <div style="background:white; padding:30px; border-radius:12px; max-width:450px; width:90%; box-shadow:0 10px 30px rgba(0,0,0,0.3); text-align:center;">
+        <div id="customConfirmMessage" style="font-size:18px; margin-bottom:25px; color:#333; line-height:1.5;"></div>
+        <div style="display:flex; gap:15px; justify-content:center;">
+            <button id="confirmSiBtn" style="flex:1; padding:12px 20px; background:#28a745; color:white; border:none; border-radius:6px; font-size:16px; cursor:pointer;">
+                ✅ Sí, Validar
+            </button>
+            <button id="confirmNoBtn" style="flex:1; padding:12px 20px; background:#6c757d; color:white; border:none; border-radius:6px; font-size:16px; cursor:pointer;">
+                ❌ Cancelar
+            </button>
+        </div>
+    </div>
+</div>
+
+
+    <!-- MODAL COMPLEMENTO  -->
+<!-- MODAL COMPLEMENTO -->
+<div id="complementoModal" style="display:none; position:fixed; top:2%; left:50%; transform:translateX(-50%); background:white; padding:30px; border-radius:10px; box-shadow:0 10px 30px rgba(0,0,0,0.3); z-index:1000; min-width:600px; max-height:90vh; overflow-y:auto;">
+    
+    <!-- HEADER INFO -->
+    <div style="display:flex; flex-wrap:wrap; gap:20px; margin:10px 0; align-items:flex-start;">
+        <div style="min-width:300px; font-size: 0.9rem;">
+            <h4 style="font-size: 1.2em; margin: 0;">Episodio: <span id="modalEpisodio"></span></h4>
+            <h4 style="font-size: 1em; margin: 2px 0;">Atención: <span id="modalAtendcion"></span></h4>
+            <h4 style="font-size: 1em; margin: 2px 0;">Paciente: <span id="modalPaciente"></span></h4>
+            <h4 style="font-size: 1em; margin: 2px 0;">Medico: <span id="modalDoctor"></span></h4>
+            <h4 style="font-size: 1em; margin: 2px 0;">Especialidad: <span id="modalDoctorEspecialidad"></span></h4>
+            <h4 style="font-size: 1em; margin: 2px 0;">Convenio: <span id="modalConvenio"></span></h4>
+        </div>
+        <div style="min-width:150px;">
+            <label style="display:block; margin-bottom:4px; font-weight:600;">Form:</label>
+            <select id="modalForm" name="modalForm" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+                <option value="URGENCY" selected>URGENCIAS</option>
+                <option value="HOSP">HOSPITALIZACION</option>
+                <option value="QX">QX</option>
+            </select>
+        </div>
+    </div>
+ 
+<!-- CONTENEDOR SOLO ConversionPaciente -->
+<div id="conversionMotivoContainer" style="display:flex; flex-wrap:wrap; gap:20px; margin:20px 0;">
+    <div id="conversionP" style="min-width:280px;">
+        <label style="display:block; margin-bottom:4px; font-weight:600;">CONVERSION DE PACIENTE:</label>
+        <select id="modalConversionPaciente" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+            
+        </select>
+    </div>
+</div>
+
+<!--  MOTIVO ALTA COMPLETAMENTE INDEPENDIENTE -->
+<div id="motivoAltaContainer" style="margin:20px 0; display: block;">
+    <div style="min-width:200px;">
+        <label style="display:block; margin-bottom:4px; font-weight:600;">MOTIVO ALTA:</label>
+        <select id="modalMotivoAlta" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+            <option value="" selected>-- SELECCION --</option>
+            <option value="VOLUNTARIA">VOLUNTARIA</option>
+            <option value="MAXIMO BENEFICIO">MAXIMO BENEFICIO</option>
+            <option value="MEJORIA">MEJORIA</option>
+            <option value="DEFUNCION">DEFUNCION</option>
+            <option value="FUGA">FUGA</option>
+            <option value="TRASLADO A OTRA UH">TRASLADO A OTRA UH</option>
+        </select>
+    </div>
+</div>
+
+
+    <!-- QX SECTION -->
+    <div class="qx-section" style="display:none; padding:15px; border:2px solid #007bff; border-radius:8px; margin:10px 0;">
+        <label style="font-weight:600;">Quirofanos:</label><br>
+         <input
+        type="text"
+        id="modalsalasqx_texto"
+        readonly
+        style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; margin-top:2px;"
+        placeholder="Selecciona quirófano / sala..."
+    >
+        <select id="modalsalasqx" name="modalsalasqx" 
+                style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px;"
+                autocomplete="on">
+            <option value=""> Escribe para buscar ...</option>
+        </select>
+        
+        <div style="display:flex; flex-wrap:wrap; gap:15px; margin:15px 0;">
+            <div style="flex:1; min-width:150px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">FECHA CIRUGIA:</label>
+                <input type="date" id="modalfechacirugia" autocomplete="off" name="modalfechacirugia" style="width:100%; padding:8px;">
+            </div>
+            <div style="flex:1; min-width:120px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">HORA ENTRADA SALA:</label>
+                <input type="time" id="modalhorainiciocirugia" autocomplete="off" name="modalhorainiciocirugia" step="60" onchange="this.value && (this.value = this.value + ':00')" placeholder="HH:MM" style="width:100%; padding:8px;">
+            </div>
+            <div style="flex:1; min-width:120px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">HORA SALIDA SALA:</label>
+                <input type="time" id="modalhorafinalcirugia" autocomplete="off" name="modalhorafinalcirugia" step="60" onchange="this.value && (this.value = this.value + ':00')" placeholder="HH:MM" style="width:100%; padding:8px;">
+            </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:15px; margin:15px 0;">
+            <div style="flex:1; min-width:150px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">ORIGEN:</label>
+                <select id="modalOrigen" name="modalOrigen" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+                   <!--  <option value="ELECTIVO">ELECTIVO</option> -->
+                    <option value="PROGRAMADO" selected>PROGRAMADO</option>
+                    <option value="URGENCIA">URGENCIA</option>
+                </select>
+            </div>
+
+<!--  -->
+            <div style="display:flex; align-items:center; gap:15px; border: 2px solid #ccc; padding: 10px; border-radius: 8px; background-color: #f9f9f9;">
+                <div style="display:flex; align-items:center; gap:5px;">
+                    <!-- <input type="checkbox" id="modalAmbulatorioQx" style="width:16px; height:16px;"> -->
+                    <select id="modalAmbulatorioQx" style="width:99px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                    <label style="margin:0; font-size:0.8rem; font-weight:600; color: #090717;">Ambulatorio</label>
+                </div>
+                <div style="width: 1px; height: 20px; background-color: #ddd;"></div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <label style="display:block; margin-bottom:4px; font-weight:600;">TIPO CIRUGIA:</label>
+                    <select id="modalTipoCirugia" name="modalTipoCirugia" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="CIRUGIA_MAYOR">CIRUGIA MAYOR</option>
+                    <option value="CIRUGIA_MENOR" selected>CIRUGIA MENOR</option>
+                    <option value="PROCEDIMIENTO_MENOR">PROCEDIMIENTO MENOR</option>
+                </select>
+                </div>
+            </div>
+<!--  -->
+
+            <div style="flex:1; min-width:150px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">PROCEDIMIENTO QX:</label>
+                <input type="text" id="modalDescrCirugia_texto" readonly style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; margin-top:2px;" placeholder="Selecciona procedimiento / cirugía..." >
+                 <select id="modalDescrCirugia" name="modalDescrCirugia" 
+                        style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; color:#6c757d;">
+                    <option value="">Escribe para buscar...</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:20px; margin:15px 0;">
+            <div style="min-width:150px;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">INFORMACION ESPECIALIDAD:</label>
+                 <input type="text" id="modalEspecialidadCirugia" name="modalEspecialidadCirugia" 
+           style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;" readonly>
+            </div>
+            <div style="min-width:150px;">
+                <label style="font-size:0.9rem; margin-bottom:4px; font-weight:600; display:block;">RENTAS/EQUIPO:</label>
+                <select id="modalequipoespecial" name="modalequipoespecial" style="width:185px; height:50px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+            </div>
+
+
+            <!--  -->
+            <div style="min-width:150px;">
+               <!--  <input type="checkbox" id="modalInterOtro" style="width:16px; height:16px;"> -->
+                <label style="font-size:0.9rem; margin-bottom:4px; font-weight:600; display:block;">OTRO MEDICO:</label>
+               <select id="modalInterOtroQx" name="modalInterOtroQx" style="width:80px; height:60px;">
+                    <option value="" selected>-- SELECCION --</option>
+                     <option value=1>SI</option>
+                    <option value=0>NO</option>
+                </select>
+                <label style="margin:0; font-size:0.8rem; font-weight:600; color: #090717;">Otro</label>
+            </div>
+            <!--  -->
+            
+        </div>
+        <!-- SECCION 1 -->
+        <div id="seccionInterconsultaNormalQx" style="display:none;">
+                <label style="font-weight:600;">MEDICO CIRUJANO:</label><br>
+                <select id="modalMedicoCirujano" name="modalMedicoCirujano"
+                        style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; color:#6c757d;">
+                    <option value="">Escribe para buscar...</option>
+                </select>
+
+                <label style="font-weight:600;">ESPECIALIDAD:</label><br>
+                <input type="text" id="modalMedicoCirujanoEspecialidad" name="modalMedicoCirujanoEspecialidad" 
+                       style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;" disabled>
+            </div>
+        <!-- SECCIÓN 2: INTERCONSULTA + OTRO (editable - por defecto oculto) -->
+        <div id="seccionInterconsultaOtroQx" style="display:none;">
+            <label style="font-weight:600;">MEDICO INTERCONSULTA:</label><br>
+            <input type="text" id="modalMedicoNuevoOtroQx" name="modalMedicoNuevoOtroQx" 
+                   style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;">
+
+            <label style="font-weight:600;">ESPECIALIDAD:</label><br>
+            <input type="text" id="modalEspecialidadNuevaOtroQx" name="modalEspecialidadNuevaOtroQx" 
+                   style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;">
+        </div>
+    </div>
+
+    <!-- HOSPITALIZACION SECTION -->
+    <div class="hosp-section" style="display:none; padding:15px; border:2px solid #28a745; border-radius:8px; margin:10px 0;">
+        <label style="font-weight:600;">PISO ~ SECTOR:</label><br>
+        <input
+        type="text"
+        id="modalPisoSector_texto"
+        readonly
+        style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; margin-top:2px;"
+        placeholder="Selecciona piso / sector..."
+    >
+         <select id="modalPisoSector" name="modalPisoSector" 
+                style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px;"
+                autocomplete="on">
+            <option value=""> Escribe para buscar ...</option>
+        </select>
+        <div style="display:flex; gap:15px; margin:15px 0;">
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">FECHA ENTRADA:</label>
+                <input type="date" id="modalfechaentradahosp" autocomplete="off" name="modalfechaentradahosp" style="width:100%; padding:8px;">
+            </div>
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">HORA ENTRADA:</label>
+                <input type="time" id="modalhoraentradahosp" autocomplete="off" name="modalhoraentradahosp" step="60" placeholder="HH:MM" style="width:100%; padding:8px;">
+            </div>
+        </div>
+
+        <div style="display:flex; gap:15px; margin:15px 0;">
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">FECHA ALTA:</label>
+                <input type="date" id="modalfechasalidahosp" autocomplete="off" name="modalfechasalidahosp" style="width:100%; padding:8px;">
+            </div>
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">HORA ALTA:</label>
+                <input type="time" id="modalhorasalidahosp" autocomplete="off" name="modalhorasalidahosp" step="60" placeholder="HH:MM" style="width:100%; padding:8px;">
+            </div>
+        </div>
+
+    </div>
+
+    <!-- URGENCY SECTION (  VISIBLE POR DEFECTO) -->
+    <div class="urgency-section" style="display:block; padding:15px; border:2px solid #ffc107; border-radius:8px; margin:10px 0;">
+        <div style="display:flex; gap:15px; margin-bottom:15px;">
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">TRIAGE:</label>
+                <select id="modalTriage" name="modalTriage" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="RED">ROJO</option>
+                    <option value="YELLOW" selected>AMARILLO</option>
+                    <option value="ORANGE">NARANJA</option>
+                    <option value="GREEN">VERDE</option>
+                    <option value="BLACK">NEGRO</option>
+                </select>
+            </div>
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">TIPO ATENCION:</label>
+                <select id="modaltipoatencion" name="modaltipoatencion" style="width:100%; padding:6px 8px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="CONSULTA">CONSULTA</option>
+                    <option value="URGENCIA REAL" selected>URGENCIA REAL</option>
+                    <option value="INGRESO PARA CIRUGIA/PROCEDIMIENTO PROGRAMADO" selected>INGRESO PARA CIRUGIA/PROCEDIMIENTO PROGRAMADO</option>
+                    <option value="USO DE INSTALACIONES PARA MEDICAMENTO O TOMA DE ESTUDIO" selected>USO DE INSTALACIONES PARA MEDICAMENTO O TOMA DE ESTUDIO</option>
+                </select>
+            </div>
+        </div>
+
+        <div style="display:flex; gap:15px; margin-bottom:15px;">
+            <div style="flex:1;">
+                <label style="display:block; margin-bottom:4px; font-weight:600;">FECHA Y HORA ALTA URGENCIAS:</label>
+                <input type="datetime-local" id="modalfechaalta" autocomplete="off" name="modalfechaalta" style="width:100%; padding:8px;">
+            </div>
+        </div>
+        <label style="font-weight:600;">DIAGNOSTICO:</label><br>
+        <input type="text" id="modaldiagnostivo_texto" name="modaldiagnostivo_texto" readonly style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; margin-top:2px;" disabled>
+
+        <select id="modaldiagnostivo" name="modaldiagnostivo" style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px;" autocomplete="on">
+            <option value=""> Escribe para buscar (11k opciones)...</option>
+        </select>
+
+        <div style="display:flex; flex-wrap:wrap; gap:20px; margin:15px 0; align-items:center;">
+    
+            <div style="display:flex; align-items:center; gap:8px;">
+               <!--  <input type="checkbox" id="modalsn_adm_med" style="width:20px; height:20px;"> -->
+                <select id="modalsn_adm_med" name="modalsn_adm_med" style="width:80px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                <label style="margin:0; font-size:0.9rem; font-weight:600;">ADMINISTRACION DE MEDICAMENTOS</label>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px;">
+               <!--  <input type="checkbox" id="modalejec_labd" style="width:20px; height:20px;"> -->
+               <select id="modalejec_labd" name="modalejec_labd" style="width:80px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                <label style="margin:0; font-size:0.9rem; font-weight:600;">ESTUDIOS LABORATORIO</label>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:8px;">
+               <!--  <input type="checkbox" id="modalejec_imagend" style="width:20px; height:20px;"> -->
+                <select id="modalejec_imagend" name="modalejec_imagend" style="width:80px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                <label style="margin:0; font-size:0.9rem; font-weight:600;">ESTUDIOS IMAGEN</label>
+            </div>
+
+            <div style="display:flex; align-items:center; gap:15px; border: 2px solid #ccc; padding: 10px; border-radius: 8px; background-color: #f9f9f9;">
+                
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <!-- <input type="checkbox" id="modalInterconsulta" style="width:20px; height:20px;"> -->
+                    <select id="modalInterconsulta" name="modalInterconsulta" style="width:80px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                    <label style="margin:0; font-size:0.9rem; font-weight:bold; color: #333;">INTERCONSULTA</label>
+                </div>
+
+                <div style="width: 1px; height: 20px; background-color: #ddd;"></div>
+
+                <div style="display:flex; align-items:center; gap:5px;">
+                   <!--  <input type="checkbox" id="modalInterOtro" style="width:16px; height:16px;"> -->
+                   <select id="modalInterOtro" name="modalInterOtro" style="width:80px; height:60px;">
+                        <option value="" selected>-- SELECCION --</option>
+                         <option value=1>SI</option>
+                        <option value=0>NO</option>
+                    </select>
+                    <label style="margin:0; font-size:0.8rem; font-weight:600; color: #090717;">Otro</label>
+                </div>
+
+            </div>
+
+        </div>
+  
+<!-- SECCIÓN 1: Solo INTERCONSULTA (  defecto oculto) -->
+<div id="seccionInterconsultaNormal" style="display:none;">
+    <label style="font-weight:600;">MEDICO INTERCONSULTA:</label><br>
+     <input type="text" id="modalMedicoNuevo_texto" name="modalMedicoNuevo_texto" readonly style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; margin-top:2px;" disabled>
+    <select id="modalMedicoNuevo" name="modalMedicoNuevo" 
+            style="width:100%; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:14px; background:#f8f9fa; color:#6c757d;">
+        <option value="">Escribe para buscar...</option>
+    </select>
+
+    <label style="font-weight:600;">ESPECIALIDAD:</label><br>
+    <input type="text" id="modalEspecialidadNueva" name="modalEspecialidadNueva" 
+           style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;" disabled>
+</div>
+
+<!-- SECCIÓN 2: INTERCONSULTA + OTRO (editable -   defecto oculto) -->
+<div id="seccionInterconsultaOtro" style="display:none;">
+    <label style="font-weight:600;">MEDICO INTERCONSULTA:</label><br>
+    <input type="text" id="modalMedicoNuevoOtro" name="modalMedicoNuevoOtro" 
+           style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;">
+
+    <label style="font-weight:600;">ESPECIALIDAD:</label><br>
+    <input type="text" id="modalEspecialidadNuevaOtro" name="modalEspecialidadNuevaOtro" 
+           style="width:100%; padding:8px; margin:5px 0; background:#f8f9fa; color:#6c757d;">
+</div>
+
+
+    </div>
+
+    <!-- BOTONES -->
+    <div style="text-align:right; gap:10px; display:flex; justify-content:flex-end; margin-top:20px; padding-top:20px; border-top:1px solid #eee;">
+        <button id="cancelarComplemento" class="btn-secondary" style="background:#6c757d; color:white; padding:10px 20px; border:none; border-radius:6px; cursor:pointer;">Cancelar</button>
+        <button id="guardarComplemento" style="background:#28a745; color:white; padding:10px 20px; border:none; border-radius:6px; cursor:pointer;">Guardar</button>
+    </div>
+</div>
+    <div id="modalOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999;"></div>
+
+    <div id="progressContainer" class="progress-container">
+        <div class="status-text" id="statusText">Iniciando...</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <div id="grid-container"><div id="episodesGrid"></div></div>
+
+<script>
+let modalAbierto = false;  
+let table, datosExcel = [], modalRowData = null, usuarioActual = null;
+
+
+
+
+    // ← UTILS
+    function mostrarProgreso(mensaje = 'Cargando...') {
+        document.getElementById('progressContainer').style.display = 'block';
+        document.querySelectorAll('.controls button').forEach(btn => btn.disabled = true);
+        document.getElementById('statusText').textContent = mensaje;
+        document.getElementById('progressFill').style.width = '0%';
+    }
+
+    function ocultarProgreso() {
+        document.getElementById('progressFill').style.width = '100%';
+        setTimeout(() => {
+            document.getElementById('progressContainer').style.display = 'none';
+            document.querySelectorAll('.controls button').forEach(btn => btn.disabled = false);
+        }, 1000);
+    }
+ 
+document.addEventListener('DOMContentLoaded', function() {
+     const formSelect = document.getElementById('modalForm');
+    if (formSelect) {
+        formSelect.addEventListener('change', manejarFormularios);
+ 
+        
+    }
+
+});
+ 
+
+async function validarLoginOTP() {
+
+ 
+    if (enviandoOtp) {
+        console.log('envío de OTP en curso, no se repite');
+        return;
+    }
+    enviandoOtp = true;
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true;   
+    btn.textContent = 'Enviando...';
+    const email = document.getElementById('loginEmail').value.trim();
+    const status = document.getElementById('loginStatus');
+    
+    if (!email) {
+        status.textContent = 'Ingresa tu correo empresarial';
+        status.style.color = '#ffc107';
+         enviandoOtp = false; // → desbloquear
+        return;
+    }
+
+    status.textContent = 'código por email...';
+    status.style.color = '#007bff';
+    
+    try {
+        const response = await window.electronAPI.loginSendOtp(email);
+    console.log(' Enviando OTP a:', email);
+        
+        if (response.success) {
+            mostrarPantallaOTP();
+            status.textContent = 'Revisa tu bandeja de entrada (5 min)';
+            status.style.color = '#28a745';
+            btn.disabled = false;
+        } else {
+            status.textContent = `${response.error}`;
+            status.style.color = '#dc3545';
+        }
+    } catch (error) {
+        status.textContent = ` Error: ${error.message}`;
+        status.style.color = '#dc3545';
+    } finally {
+       
+        btn.disabled = false;
+        btn.textContent = 'Enviar código';
+        enviandoOtp = false;
+    }
+}
+
+function mostrarPantallaOTP() {
+    correoEnEspera = document.getElementById('loginEmail').value.trim();
+ 
+    const passField = document.getElementById('loginPass');
+    const otpContainer = document.getElementById('otpContainer');
+    
+    if (passField) {
+    
+        passField.outerHTML = `
+            <div id="otpContainer">
+                <input type="text" id="loginOtp" 
+                       placeholder="123456" maxlength="6" 
+                       style="margin-top:10px; padding:15px; font-size:20px; text-align:center; 
+                              letter-spacing:15px; border:2px solid #007bff; border-radius:10px; 
+                              font-family: monospace; text-transform: uppercase;">
+                <div id="otpTimer" style="margin-top:10px; font-size:16px; font-weight:bold; color:#007bff; 
+                                           background:#f8f9fa; padding:10px; border-radius:8px;"></div>
+            </div>
+        `;
+    }
+    
+    // Cambiar botón
+    const btn = document.getElementById('loginBtn');
+    btn.textContent = 'Verificar Código';
+    btn.onclick = verificarOTP;
+    
+    iniciarTimerOTP();
+    
+    // Focus OTP
+    setTimeout(() => {
+        const otpInput = document.getElementById('loginOtp');
+        if (otpInput) otpInput.focus();
+    }, 200);
+}
+
+async function verificarOTP() {
+    const email = correoEnEspera;
+    const otpInput = document.getElementById('loginOtp');
+    
+    if (!otpInput) {
+        console.error(' OTP input no encontrado');
+        return;
+    }
+    
+    const otp = otpInput.value.trim();
+    const status = document.getElementById('loginStatus');
+    
+    if (otp.length !== 6 || isNaN(otp)) {
+        status.textContent = ' Código de 6 dígitos';
+        return;
+    }
+    
+    status.textContent = ' Verificando...';
+    
+    try {
+        const response = await window.electronAPI.loginVerifyOtp({ email, otp });
+        
+        if (response.success) {
+            usuarioActual = response.user;
+            
+            // Ocultar login COMPLETAMENTE
+            document.getElementById('loginContainer').style.display = 'none';
+            document.querySelector('.header').style.display = 'flex';
+            document.querySelector('.controls').style.display = 'flex';
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            
+            // Cargar sucursales
+            await window.electronAPI.cargarSucursales(usuarioActual.id).then(sucursales => {
+                const select = document.getElementById('sucursalSelect');
+                select.innerHTML = '';
+                sucursales.forEach(s => {
+                    const option = new Option(s.nombre_sucursal, s.clave_sucursal);
+                    select.add(option);
+                });
+                if (usuarioActual.clave_sucursal) select.value = usuarioActual.clave_sucursal;
+            });
+            
+            status.textContent = ` Bienvenido ${usuarioActual.email}`;
+            status.style.color = '#28a745';
+            
+        } else {
+            status.textContent = ` ${response.error}`;
+            status.style.color = '#dc3545';
+        }
+    } catch (error) {
+        status.textContent = ` Error: ${error.message}`;
+        console.error('Login error:', error);
+    }
+}
+
+function iniciarTimerOTP() {
+    let segundos = 300;
+    
+    const actualizarTimer = () => {
+        const minutos = Math.floor(segundos / 60);
+        const s = segundos % 60;
+        document.getElementById('otpTimer').textContent = 
+            ` Válido: ${minutos}:${s.toString().padStart(2, '0')}`;
+        
+        if (segundos <= 0) {
+            clearInterval(timerOTP);
+            document.getElementById('loginStatus').textContent = ' Expirado. Solicita nuevo.';
+            document.getElementById('loginBtn').textContent = 'Nuevo Código';
+           /* document.getElementById('loginBtn').onclick = validarLoginOTP;*/
+        }
+        segundos--;
+    };
+    
+    timerOTP = setInterval(actualizarTimer, 1000);
+    actualizarTimer();
+}
+
+function showCustomAlert(mensaje, callback = null) {
+    const modal = document.getElementById('customAlertModal');
+    const messageEl = document.getElementById('customAlertMessage');
+    const btn = document.getElementById('customAlertBtn');
+    
+    messageEl.textContent = mensaje;
+    modal.style.display = 'flex';
+    
+    //  FIX BUG: Desbloquear inputs al cerrar
+    const cerrarModal = () => {
+        modal.style.display = 'none';
+        if (callback) callback();
+        
+        //  FIX CRÍTICO - Reactivar todos los inputs
+        setTimeout(() => {
+            // 1. Guardar estado actual de motivoAlta
+        const motivoAltaSelect = document.getElementById('modalMotivoAlta');
+        const motivoAltaDisabled = motivoAltaSelect?.disabled ?? true;
+
+          // 2. Reactivar otros campos, PERO no motivoAlta
+        document
+            .querySelectorAll('input, select, textarea')
+            .forEach(field => {
+                // Evitar reactivar motivoAlta si está deshabilitado
+                if (field.id === 'modalMotivoAlta' && motivoAltaDisabled) {
+                    return;
+                }
+                field.disabled = false;
+                field.style.pointerEvents = 'auto';
+                field.focus();
+            });
+            console.log(' Inputs reactivados después de modal');
+        }, 100);
+    };
+    
+    btn.onclick = cerrarModal;
+    modal.onclick = (e) => { if (e.target === modal) cerrarModal(); };
+    
+    // ESC para cerrar
+    const escHandler = (e) => {
+        if (e.key === 'Escape') {
+            cerrarModal();
+            document.removeEventListener('keydown', escHandler);
+        }
+    };
+    document.addEventListener('keydown', escHandler);
+}
+
+
+function showCustomConfirm(mensaje, callbackSi, callbackNo = null) {
+    const modal = document.getElementById('customConfirmModal');
+    const messageEl = document.getElementById('customConfirmMessage');
+    const btnSi = document.getElementById('confirmSiBtn');
+    const btnNo = document.getElementById('confirmNoBtn');
+    
+    messageEl.innerHTML = mensaje.replace(/\n/g, '<br>'); // Convertir \n a <br>
+    modal.style.display = 'flex';
+    
+    const cerrarModal = () => {
+        modal.style.display = 'none';
+        
+        //  FIX BUG: Reactivar inputs
+        setTimeout(() => {
+            document.querySelectorAll('input:not([disabled="disabled"]), select:not([disabled="disabled"]), textarea:not([disabled="disabled"])').forEach(field => {
+                field.style.pointerEvents = 'auto';
+                field.tabIndex = 0;
+            });
+        }, 100);
+    };
+    
+    // Botón SÍ
+    btnSi.onclick = () => {
+        cerrarModal();
+        if (callbackSi) callbackSi(true); // Retorna true como confirm()
+    };
+    
+    // Botón NO
+    btnNo.onclick = () => {
+        cerrarModal();
+        if (callbackNo) callbackNo(false);
+        else if (callbackSi) callbackSi(false); // Por defecto false
+    };
+    
+    // Clic fuera o ESC = NO
+    modal.onclick = (e) => { if (e.target === modal) { btnNo.click(); } };
+    
+    document.onkeydown = (e) => {
+        if (e.key === 'Escape') { btnNo.click(); }
+        else if (e.key === 'Enter' && e.ctrlKey) { btnSi.click(); } // Ctrl+Enter = Sí
+    };
+}
+ 
+ 
+document.getElementById('modalInterconsulta').addEventListener('change', toggleInterconsultaCampos);
+document.getElementById('modalInterOtro').addEventListener('change', toggleInterconsultaCampos);
+document.getElementById('modalInterOtroQx').addEventListener('change', toggleInterconsultaCampos);
+document.getElementById('modalTipoCirugia').addEventListener('change', toggleAmbulatorio);
+ 
+
+/*INITS*/
+/*END INITS*/
+
+//  ALTERNATIVA: Interceptar TODOS los inputs del modal
+document.getElementById('complementoModal').addEventListener('focusin', function(e) {
+    if (e.target.matches('input, select, textarea')) {
+        const modalVisible = this.style.display === 'block';
+        const estaValidado = modalRowData?.FLAG === 1 || modalRowData?.flag === 1;
+        
+        if (modalVisible && !estaValidado) {
+            e.target.disabled = false;
+            e.target.readOnly = false;
+            e.target.style.pointerEvents = 'auto';
+            e.target.style.backgroundColor = 'white';
+            console.log(` Input ${e.target.id} desbloqueado por focusin`);
+        }
+    }
+}, true);
+
+//  INICIALIZACIN CUANDO CARGA
+    window.addEventListener('DOMContentLoaded', async () => {
+
+    console.log(' DOM cargado - Iniciando forzador de inputs');
+    console.log(' electronAPI:', !!window.electronAPI);
+    console.log(' validarLoginOTP:', typeof validarLoginOTP);
+
+    document.getElementById('loginBtn').addEventListener('click', validarLoginOTP);
+    document.getElementById('loginEmail').addEventListener('keypress', (e) => e.key === 'Enter' && validarLoginOTP());
+    document.getElementById('loginPass').addEventListener('keypress', (e) => e.key === 'Enter' && validarLoginOTP());
+    
+    // Demo 
+    document.getElementById('loginEmail').value = 'admin@hospitalesmac.com';
+    document.getElementById('loginPass').value = 'admin2468';
+
+
+// Esperar a que todo cargue
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', inicializarModal);
+} else {
+    inicializarModal();
+}
+
+    
+
+    // 1. TABULATOR CON TUS COLUMNAS + ACCIONES
+    table = new Tabulator("#episodesGrid", {
+        rowId: "id",
+        height: "100%", 
+        /*layout: "fitColumns",*/
+        layout: "fitDataFill",
+        //layout: "fitDataFill", 
+        responsiveLayout: "hide",
+        //responsiveLayout: "collapse",
+        pagination: "local",
+        paginationSize: 50, paginationSizeSelector: [10, 25, 50, 100],
+        movableColumns: true, placeholder: "No hay datos para mostrar",
+       /* editTriggerEvent: "click", */
+        columnDefaults: { resizable: "header"/*,editable: true,*/ },  // Permite redimensionar
+         
+        columns: [
+            {title: "#", field: "rowNum", frozen: true, formatter: "rownum", hozAlign: "center", resizable: false},
+            {title: "Episodio",width:100, field: "id",  frozen: true, headerFilter:"input", headerFilterPlaceholder:"Filtrar Episodio."},
+            {title: "Atencion", field: "tipo_atencion",width:100,   hozAlign: "center", headerFilter:"input", headerFilterPlaceholder:"Filtrar Atencion."},
+            {title: "Paciente", field: "paciente", width:100, headerFilter:"input", headerFilterPlaceholder:"Filtrar Paciente.", formatter: function(cell) { return `<span title="${cell.getValue()}">${cell.getValue()}</span>`; }},
+            {title: "Doctor", field: "doctor",width:100, headerFilter:"input", headerFilterPlaceholder:"Filtrar Doctor."},
+            {title: "Especialidad", field: "especialidad", visible:true, headerFilter:"input", headerFilterPlaceholder:"Filtrar Especialidad."},
+            {title: "Sucursal", field: "sucursal",  frozen: true, hozAlign: "center",visible:false},
+            {title: "Fecha Ingreso", field: "fecha_ingreso",  sorter: "date", hozAlign: "center"},
+            {title: "Fecha Alta", field: "fecha_alta", sorter: "date", hozAlign: "center"},
+            {title: "Estado Excel", field: "estado_excel",  formatter: "traffic",visible:false, formatterParams: {green: "Cargado", amber: "Pendiente", red: "Error"}},
+            {title: "Triage", field: "triage",visible:false,  editor: "list", editorParams: {values: {"RED": "Rojo", "YELLOW": "Amarillo", "ORANGE": "Naranja", "GREEN": "Verde", "BLACK": "Negro" } }},
+            {title: "Form Urg", field: "formurgency", width: 100, hozAlign: "center", formatter: "tickCross"/*, editor: "tickCross"*//*,editorParams: {tristate: false }*/ },
+            {
+                title: "Form Hosp",
+                field: "formhosp",
+                width: 135,
+                hozAlign: "center",
+                formatter: function(cell) {
+
+                    const data = cell.getRow().getData();
+                    console.log(data)
+
+                    // Si no está activado hospitalización
+                    if (!data.formhosp) {
+                        return "<span style='color:#dc3545;font-weight:bold;'>✗</span>";
+                    }
+
+                    // Si está activado pero NO tiene fecha u hora salida → PENDIENTE
+                    if (!data.fechaSalidaHospi  || !data.horaSalidaHospi) {
+                        return "<span style='color:#ffc107;font-weight:bold;'>⏳ Pendiente Salida</span>";
+                    }
+
+                    // Si todo completo
+                    return "<span style='color:#28a745;font-weight:bold;'>✓</span>";
+                }
+            },
+            {title: "Form Qx", field: "formqx", width: 100, hozAlign: "center", formatter: "tickCross", /*editor: "tickCross",*//* editorParams: { tristate: false } */},
+            {title: "SN ADM MED", field: "admed", width: 30,visible:false, hozAlign: "center", formatter: "tickCross", editor: "tickCross",     /* Haz clic para cambiar */ editorParams: {tristate: false      /* Solo true/false (no "null")*/ } },
+            {title: "EJEC LAB", field: "ejlab", width: 30,visible:false, hozAlign: "center", formatter: "tickCross", editor: "tickCross", editorParams: { tristate: false } },
+            {title: "EJEC IMAGEN", field: "ejimagen", width: 30,visible:false, hozAlign: "center", formatter: "tickCross", editor: "tickCross", editorParams: { tristate: false } },
+            {title: "Inter", field: "inter", width: 30,visible:false, hozAlign: "center", formatter: "tickCross", editor: "tickCross", editorParams: { tristate: false } },
+            {title: "MN", field: "medico_nuevo", width: 40,visible:false, editor: "input",
+                editable: function(cell) {
+                    /*** HABILITAR SOLO si interconsulta = true ***/
+                    return cell.getRow().getData().inter === true;
+                }
+            },
+            {title: "E", field: "especialidad_nueva", width: 40,visible:false, editor: "input",
+                editable: function(cell) {
+                    // *** HABILITAR SOLO si interconsulta = true ***
+                    return cell.getRow().getData().inter === true;
+                }
+            },
+            {title: "MAlta", field: "motivo_alta",width:80, editor: "list",visible:false, editorParams: {values: {"MEJORIA": "MEJORIA", "ALTA VOLUNTARIA": "ALTA VOLUNTARIA", "INTERNACION": "INTERNACION", "TRASLADO": "TRASLADO", "DEFUNCION": "DEFUNCION" } }},
+            {title: "DrAlta", field: "medico_alta",width:80,visible:false, editor: "input"},
+            {
+                title: "FAltaC", 
+                field: "fecha_alta_c", 
+                visible: false, 
+                sorter: "string", // Al ser ISO (YYYY-MM-DD), el orden por string funciona igual que por fecha
+                hozAlign: "center",
+                editor: "input" 
+            },
+            {title: "Diag", field: "diagnostico",visible:false,width:40,editor: "input"},
+            {title: "VTipoAtencion", field: "validacion_tipo_atencion",visible:false,editor: "input"},
+            {title: "FLAG", field: "flag", visible:false},
+            {title: "Acciones" , formatter: function(cell) {
+                const data = cell.getRow().getData();
+                const estadoExcel = data.estado_excel || 'Pendiente';
+                const flagValidado = data.FLAG === 1 || 
+                        data.flag === 1 || 
+                        data.FLAG === true || 
+                        data.flag === true || 
+                        data.FLAG === '1' ||
+                        parseInt(data.flag) === 1;
+                
+                 return `
+                        <button class="btn-complementar" style="background:#ffc107;color:#212529;padding:6px 10px;border-radius:4px;border:none;cursor:pointer;font-size:12px;margin:2px;">
+                        </button>
+                     
+                        <button class="btn-validation" style="background:#28a745;color:white;padding:6px 10px;border-radius:4px;border:none;cursor:pointer;font-size:12px;margin:2px;">
+                            ✓
+                        </button>
+                    <button class="btn-reversar" style="background:#dc3545;color:white;padding:6px 10px;border-radius:4px;border:none;cursor:pointer;font-size:12px;margin:2px;">
+                            ✗
+                        </button>
+                   ${flagValidado ? 
+                        `<span style="padding:4px 10px;background:#28a745;color:white;border-radius:20px;font-size:11px;font-weight:600;min-width:70px;text-align:center;display:inline-block;box-shadow:0 2px 4px rgba(0,0,0,0.2);" title="Validado">VALIDADO</span>` :
+                        `<span style="padding:4px 10px;background:#dc3545;color:white;border-radius:20px;font-size:11px;font-weight:600;min-width:70px;text-align:center;display:inline-block;box-shadow:0 2px 4px rgba(0,0,0,0.2);" title="Pendiente">PENDIENTE</span>`
+                    }
+                `;
+            }, cellClick: function(e, cell) {
+                const data = cell.getRow().getData();
+                        const flagValidado = data.FLAG === 1 || data.flag === 1 || data.flag === true;
+                if (e.target.classList.contains('btn-complementar')) {
+                    if (flagValidado) {
+                         showCustomAlert(` X Registro ya validado. Use "Reversa" primero.`);
+                        return;
+                    }
+                    abrirModalComplemento(data); // ← Solo si NO validado
+                    return;
+                }
+                
+                if (e.target.classList.contains('btn-validation')) {
+                    validarRegistro(data);
+                    // guardarComplementoRow(data, 1);  // ← flag=1
+                     return;
+                }
+                
+                if (e.target.classList.contains('btn-reversar')) {
+                    reversarValidacion(data);
+                     // guardarComplementoRow(data, 0);  // ← flag=0
+                        return;
+                }
+
+                 
+            }}
+        ]
+    });
+ 
+  
+
+// ESC / Click fuera
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && window.rowEditando) {
+        window.rowEditando.getElement().style.backgroundColor = '';
+        window.rowEditando = null;
+    }
+});
+window.resetElectronFocus = function() {
+    window.rowEditando = null;
+    setTimeout(() => {
+        document.body.focus();
+        document.body.blur();
+        document.body.focus();
+        if (table) table.redraw(true);
+    }, 50);
+};
+
+// EVENTOS (CORREGIDO)
+document.getElementById('generateButton').addEventListener('click', cargarDatosERPReal);
+document.getElementById('sucursalSelect').addEventListener('change', validarControles);
+document.getElementById('fechaCargoI').addEventListener('change', validarControles);
+document.getElementById('fechaCargoF').addEventListener('change', validarControles);
+
+// FECHA HOY + VALIDAR INICIAL
+document.getElementById('fechaCargoI').valueAsDate = new Date();
+document.getElementById('fechaCargoF').valueAsDate = new Date();
+setTimeout(validarControles, 100); // ← ESPERAR DOM
+
+// MODAL EVENTOS
+document.getElementById('cancelarComplemento').addEventListener('click', cerrarModal);
+/*document.getElementById('guardarComplemento').addEventListener('click', guardarComplemento);*/
+ const btnGuardarE = document.getElementById('guardarComplemento');
+    if (btnGuardarE) {
+        btnGuardarE.addEventListener('click', function() {
+            if (modalRowData) {
+               // guardarComplementoRow(modalRowData, 1); // ← flag=1 para guardar
+                guardarComplemento2(modalRowData,0)
+            }
+        });
+    }
+
+function validarControles() {
+    const sucursalSelect = document.getElementById('sucursalSelect');
+    const fechaInputI = document.getElementById('fechaCargoI');
+    const fechaInputF = document.getElementById('fechaCargoF');
+    const generateBtn = document.getElementById('generateButton');
+    
+    // ← VERIFICAR QUE EXISTAN LOS ELEMENTOS
+    if (!sucursalSelect || !fechaInputI|| !fechaInputF || !generateBtn) return;
+    
+    const sucursal = sucursalSelect.value;
+    const fecha1 = fechaInputI.value;
+    const fecha2 = fechaInputF.value;
+    
+    if (fecha1 <= fecha2) {
+    //  HABILITAR SI AMBOS TIENEN VALOR
+    generateBtn.disabled = !(sucursal && fecha1 && fecha2);
+    }
+    
+    //  DEBUG 
+    console.log('Validación:', { sucursal, fecha1, fecha2, disabled: generateBtn.disabled });
+}
+
+
+    // ← CARGAR ERP
+    async function cargarDatosERPReal() {
+        const sucursalKey = document.getElementById('sucursalSelect').value;
+        const fechaI = document.getElementById('fechaCargoI').value;
+        const fechaF = document.getElementById('fechaCargoF').value;
+        
+        console.log(fechaI, fechaF);
+        mostrarProgreso('- Consultando ERP...');
+        try {
+            const response = await window.electronAPI.cargarDatosERP(sucursalKey, fechaI, fechaF);
+            if (response.success) {
+                table.setData(response.data);
+                document.getElementById('statusText').textContent = `! ${response.total} episodios ${sucursalKey}`;
+            } else throw new Error(response.error);
+        } catch (error) {
+           /* alert(`X Error ERP: ${error.message}`);*/
+            showCustomAlert(` ERROR ERP ${error.message} `);
+        } finally {
+            ocultarProgreso();
+        }
+    }
+
+//  PREVENIR REACTIVACIÓN AL RECUPERAR FOCO
+window.addEventListener('focus', function() {
+    if (modalAbierto && modalRowData) {
+        const estaValidado = modalRowData.FLAG === 1 || modalRowData.flag === 1;
+        if (estaValidado) {
+            // Re-aplicar bloqueo inmediatamente
+            deshabilitarModal(true);
+        }
+    }
+});
+//  BLOQUEAR EVENTOS DE INPUT cuando está deshabilitado
+document.addEventListener('focus', function(e) {
+    if (modalAbierto && e.target.matches('input, select, textarea')) {
+        const estaValidado = modalRowData?.FLAG === 1 || modalRowData?.flag === 1;
+        if (estaValidado && e.target.disabled) {
+            e.target.blur(); // Quitar foco inmediatamente
+            e.preventDefault();
+        }
+    }
+}, true); // ← 'true' = captura en fase de captura
+ 
+    // ← ESC PARA CERRAR MODAL
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') cerrarModal();
+    });
+
+    console.log('! Sistema Episodios COMPLETO - Listo!');
+});
+// ← VERIFICAR IPC DISPONIBLE
+console.log('OK electronAPI disponible:', !!window.electronAPI);
+console.log(' Dashboard para:', usuarioActual?.email || 'Usuario desconocido');
+document.addEventListener('DOMContentLoaded', function() {
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            showCustomConfirm(
+                '¿Estás seguro de que deseas <strong>cerrar sesión</strong>?',
+                function(result) {
+                    if (result) {
+                        logout();   
+                    }
+                }
+            );
+        });
+    }
+});
+
+
+</script>
+</body>
+</html>
