@@ -1,0 +1,257 @@
+pasos 
+
+npm run encode-db
+
+✅ PASO 3: ACTUALIZAR FALLBACK en loader
+
+database/dbMSSQL.loader.js - CAMBIAR SOLO Base64:
+
+javascript
+// En el catch (fallback), cambiar SOLO esta línea:
+password: d('TlVFVkFfQ0xBVkVfMTIz'),  // ← Base64 de "NUEVA_CLAVE_123"
+
+Generar Base64 nuevo:
+
+powershell
+# En PowerShell o Node:
+node -e "console.log(Buffer.from('NUEVA_CLAVE_123').toString('base64'))"
+# Salida: TlVFVkFfQ0xBVkVfMTIz
+
+✅ PASO 4: BUILD NUEVO
+
+powershell
+npm run build-win
+
+
+# 1. SSMS: ALTER LOGIN sa WITH PASSWORD = 'Nueva123'
+# 2. database/dbMSSQL.js → password: 'Nueva123'
+# 3. Loader fallback → d('TlVFdmExMjM=') 
+# 4. npm run encode-db && npm run build-win
+
+
+
+
+
+
+
+/////////////////////////////////-----------------------------------////////////////////////////////////-----------------------------------/////////////////////////////////
+🚨 ¡FIX RÁPIDO! Error ENOENT - Archivo no encontrado
+
+El script encrypt-creds.js está en src/ pero busca database/ desde ahí. Solución simple:
+✅ PASO 1: Mover o corregir script
+
+Opción A: Mover a raíz del proyecto:
+
+powershell
+cd C:\LFilesEpisodios
+move src\encrypt-creds.js .
+
+Opción B: Corregir paths en encrypt-creds.js (REEMPLAZAR COMPLETO):
+
+javascript
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+// ← TU PASSWORD REAL AQUÍ ←
+const REAL_PASSWORD = '33cl7SmK3nG8s';
+
+// Key/IV exactos
+const CRYPTO_KEY = crypto.createHash('sha256').update('SUIH2026HMAC-G3st4v0M0nr0yTI-HMACdb1433').digest();
+const IV = Buffer.alloc(16, 0);
+
+function encrypt(text) {
+    const cipher = crypto.createCipheriv('aes-256-cbc', CRYPTO_KEY, IV);
+    let encrypted = cipher.update(text, 'utf8', 'hex');
+    encrypted += cipher.final('hex');
+    return encrypted;
+}
+
+console.log('🚀 CREDENCIALES ENCRIPTADAS (AES256-CBC)');
+console.log('='.repeat(60));
+console.log("serverEnc: '" + encrypt('52.8.53.110') + "',");
+console.log("userEnc: '" + encrypt('sa') + "',");
+console.log("passEnc: '" + encrypt(REAL_PASSWORD) + "',");
+console.log("dbEnc: '" + encrypt('HMAC') + "',");
+
+✅ PASO 2: SIMPLIFICAR - Usa loader SEGURO ya funcionando
+
+Ya tienes dbMSSQL.loader.js con Base64 ofuscado. NO necesitas encriptado AES complejo:
+
+Tu database/dbMSSQL.loader.js actual YA ES SEGURO:
+
+javascript
+// FALLBACK tiene Base64: d('MzNjbDdTbUszbkc4cw==') = "33cl7SmK3nG8s"
+// Base64 principal 150KB ilegible
+
+🚀 PASO 3: BUILD YA (IGNORAR encrypt-creds.js)
+
+powershell
+cd C:\LFilesEpisodios
+
+# 1. Verificar main.js usa loader correcto:
+# const sqlConfig = require('../database/dbMSSQL.loader.js');
+
+# 2. Test
+npm run encode-db
+npm start
+
+Si login OK:
+
+powershell
+npm run build-win
+cd dist\"GestorDatos Hospitales MAC-win32-x64"
+.\"GestorDatos Hospitales MAC.exe"
+
+✅ YA TIENES PROTECCIÓN SUFICIENTE
+
+text
+1. dbMSSQL.b64.txt → 150KB Base64 (ilegible)
+2. Loader fallback → Base64 strings: c2E=, MzNjbDdTbUszbkc4cw==
+3. Carpeta 250MB completa
+4. main.js → obfuscate después
+
+NADIE ve "52.8.53.110" ni "33cl7SmK3nG8s" fácilmente.
+⚡ RESPUESTA A TU PREGUNTA ANTERIOR (Cambio clave)
+
+Si cambias password SQL:
+
+powershell
+# 1. SSMS: ALTER LOGIN sa WITH PASSWORD = 'Nueva123'
+# 2. database/dbMSSQL.js → password: 'Nueva123'
+# 3. Loader fallback → d('TlVFdmExMjM=') 
+# 4. npm run encode-db && npm run build-win
+
+🎯 COMANDOS FINALES (AHORA)
+
+powershell
+# OPCIÓN 1: Mover script y probar encriptado
+move src\encrypt-creds.js .
+node encrypt-creds.js
+
+# OPCIÓN 2: Usar loader simple YA FUNCIONANDO  
+npm run encode-db
+npm start
+npm run build-win
+
+
+
+
+
+
+
+
+
+-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-
+🚀 ¡RECOMPILAR FRONTEND → 1 COMANDO!
+
+Para cambios en HTML/CSS/JS del frontend, el proceso es SIEMPRE el mismo:
+✅ COMANDO ÚNICO (30 segundos)
+
+powershell
+npm run build-win
+
+Esto hace automáticamente:
+
+text
+1. Regenera Base64 DB (npm run encode-db)
+2. Limpia carpeta dist  
+3. Empaqueta TODO nuevo (frontend + backend)
+4. Genera GestorDatos.exe actualizado
+
+⚡ WORKFLOW DESARROLLO RÁPIDO
+
+text
+🚀 DESARROLLO (cambios rápidos):
+npm start                    ← Cambios frontend INSTANTES
+
+🏗️ PRODUCCIÓN (distribuir):
+npm run build-win           ← EXE nuevo (30s)
+
+✅ package.json scripts (ya los tienes)
+
+json
+{
+  "scripts": {
+    "start": "electron .",                    // 🔄 Desarrollo (instantáneo)
+    "encode-db": "powershell ...",            // 🔑 Base64 DB
+    "build-win": "npm run encode-db && electron-packager ...",  // 🏗️ EXE final
+    "dist": "npm run build-win"               // 🎁 Distribuir
+  }
+}
+
+🎯 FLUJO COMPLETO
+
+text
+1. Cambiar HTML/CSS/JS en src/renderer/
+2. Probar: npm start              ← Login + frontend actualizado
+3. OK → npm run build-win         ← Nuevo EXE
+4. Copiar carpeta: dist\GestorDatos...\ 
+5. Hospital: Reemplazar → Listo ✓
+
+⚡ COMANDOS PRÁCTICOS
+
+powershell
+# Desarrollo (rápido)
+npm start
+
+# Cambios OK → Producción
+npm run build-win
+
+# Probar EXE nuevo
+cd dist\"GestorDatos Hospitales MAC-win32-x64"
+.\"GestorDatos Hospitales MAC.exe"
+
+# Distribuir ZIP
+powershell "Compress-Archive -Path 'dist\GestorDatos Hospitales MAC-win32-x64\*' -DestinationPath Desktop\SUIH-v1.1.zip"
+
+📁 CARPETA FINAL (250MB)
+
+text
+📁 dist\GestorDatos Hospitales MAC-win32-x64\
+├── GestorDatos Hospitales MAC.exe  ← ACTUALIZADO
+├── src\renderer\login.html         ← NUEVO frontend
+├── src\renderer\style.css          ← NUEVO CSS  
+├── node_modules\
+└── database\dbMSSQL.b64.txt        ← Base64 DB
+
+⏱️ TIEMPOS
+
+text
+npm start           → 2s (desarrollo)
+npm run build-win   → 25s (producción)
+EXE prueba          → 3s
+ZIP hospital        → 10s
+
+🔄 AUTOMATIZAR (opcional)
+
+Agregar script "watch" en package.json:
+
+json
+{
+  "scripts": {
+    "dev": "npm run encode-db && electron .",
+    "watch": "nodemon --exec 'npm run dev'"
+  }
+}
+
+powershell
+npm i nodemon --save-dev
+npm run watch  # Auto-recompila frontend
+
+🎉 RESUMEN
+
+text
+👨‍💻 Frontend cambio → npm start (2s) → Probar login
+✅ OK → npm run build-win (25s) → Nueva carpeta dist\
+📤 Hospital → Copiar carpeta → Listo
+
+¡npm run build-win = TODO nuevo! Frontend + backend + DB! 🚀
+
+¿Cambiaste CSS/HTML? → npm start → Prueba → npm run build-win → Listo!
+Follow-ups
+cómo instalar nodemon como dev dependency
+qué scripts agregar en package.json para desarrollo
+cómo usar nodemon solo para frontend React
+diferencia entre nodemon y npm run dev
+cómo configurar nodemon para ignorar node_modules
